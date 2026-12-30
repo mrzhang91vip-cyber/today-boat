@@ -1,0 +1,6 @@
+*.user
+*.lnk
+*.log
+dist/*.png
+dist/*test*.txt
+layout-*.png
