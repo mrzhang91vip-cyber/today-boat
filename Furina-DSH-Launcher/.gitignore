@@ -1,0 +1,13 @@
+dist/
+*.exe
+*.lnk
+*.part
+*.bin
+*.mp4
+*.zip
+__pycache__/
+*.pyc
+.venv/
+window.bounds
+check.txt
+*.bak
