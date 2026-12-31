@@ -9,6 +9,11 @@ using System.Runtime.InteropServices;
 using System.Threading;
 using System.Windows.Forms;
 
+[assembly: System.Reflection.AssemblyProduct("ATRI Codex Launcher")]
+[assembly: System.Reflection.AssemblyVersion("1.0.0.2")]
+[assembly: System.Reflection.AssemblyFileVersion("1.0.0.2")]
+[assembly: System.Reflection.AssemblyInformationalVersion("1.0.0-beta.2")]
+
 sealed partial class Atri : Form {
     const int FPS=30, Count=255;
     const string AppId="OpenAI.Codex_2p2nqsd0c76g0!App";
@@ -328,6 +333,20 @@ sealed partial class Atri : Form {
     bool preview, started, diagnostics;
     string problem;
     static IntPtr FindClient(){return Workspace.Find();}
+    static void OpenClient(){
+        var shell=new ProcessStartInfo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows),"explorer.exe"),
+            @"shell:AppsFolder\"+AppId){UseShellExecute=true};
+        using(Process launch=Process.Start(shell)){}
+    }
+    static void ResumeClient(){
+        var window=FindClient();
+        if(window!=IntPtr.Zero && Workspace.IsClient(window)){
+            if(IsIconic(window))ShowWindowAsync(window,9); // SW_RESTORE
+            if(SetForegroundWindow(window))return;
+        }
+        // Let the packaged app handle activation when only a background process exists.
+        OpenClient();
+    }
     void StartClient(){
         if(!IsWindow(target))target=FindClient();
         if(target!=IntPtr.Zero){
@@ -335,9 +354,7 @@ sealed partial class Atri : Form {
             return;
         }
         try{
-            var shell=new ProcessStartInfo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows),"explorer.exe"),
-                  @"shell:AppsFolder\"+AppId){UseShellExecute=true};
-            using(Process launch=Process.Start(shell)){}
+            OpenClient();
         }catch(Exception ex){problem=ex.Message;}
     }
     Atri(bool onlyPreview,bool log) {
@@ -408,6 +425,10 @@ sealed partial class Atri : Form {
         try{
             using(var single=new Mutex(true,@"Local\AtriBlueHourLauncher_0319",out acquired)){
                 if(!acquired)return test?3:0;
+                if(!test && !preview && Workspace.IsRunning()){
+                    ResumeClient();
+                    return 0;
+                }
                 using(var a=new Atri(preview,report)){
                     if(test){
                         for(int i=0;i<Count;i++){

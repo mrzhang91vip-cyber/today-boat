@@ -1,12 +1,18 @@
 # ATRI Codex Launcher
 
-**亚托莉 · 蓝色时刻**　|　Windows x64　|　v1.0.0-beta.1
+**亚托莉 · 蓝色时刻**　|　Windows x64　|　v1.0.0-beta.2
 
 ![亚托莉启动动画，蓝色线稿渐变上色，海面反光与气泡持续流动](assets/preview.gif)
 
-[下载 Windows 启动器](https://github.com/mrzhang91vip-cyber/today-boat/raw/refs/heads/main/ATRI-Codex-Launcher/dist/ATRI-Codex.exe) · [查看源码](src) · [English](#english)
+[下载 Windows 启动器](https://github.com/mrzhang91vip-cyber/today-boat/releases/download/atri-v1.0.0-beta.2/ATRI-Codex.exe) · [查看源码](src) · [English](#english)
 
-这是一个独立的非官方启动器。它在播放全屏动画的同时打开 Codex 桌面客户端。动画约 8.5 秒，工作台还未就绪时会继续播放。上方 GIF 仅展示动效。
+这是一个独立的非官方启动器。仅在 Codex 桌面客户端完全退出时，启动器才会播放全屏动画并打开客户端。动画约 8.5 秒，工作台还未就绪时会继续播放。上方 GIF 仅展示动效。
+
+## v1.0.0-beta.2 更新
+
+- 客户端已打开或最小化时，直接切回工作台。窗口隐藏在托盘中或仅有应用工作进程运行时，跳过动画并请求 Windows 唤起客户端。
+- 只检测当前 Windows 会话中的桌面应用及其自带的工作进程。单独安装的 Codex CLI 和常驻沙箱服务不会影响判断。
+- 想随时观看动画，可使用 `--preview`。
 
 ## 使用
 
@@ -36,12 +42,12 @@
 仓库提供的 EXE 未签名。可以使用 `Get-FileHash .\dist\ATRI-Codex.exe` 核对 SHA-256。重新编译的文件可能因构建信息不同而产生不同的校验值。
 
 ```text
-E4DD032CD7DAF8BAF3FAA26B82CC38FE19114C2906D3F43E3382240144014095
+709C079729F76C26F340FC2180689B9EC9E95C9F3C454EA5588986B525EF5456
 ```
 
 ## English
 
-An unofficial Windows x64 launcher with a fullscreen animated splash. It starts the installed OpenAI.Codex desktop client in the background and keeps the animation moving until the workspace appears. **Esc** skips the splash. **Win + T** focuses the taskbar.
+An unofficial Windows x64 launcher with a fullscreen animated splash. The splash plays only on a cold start. If the desktop client or its bundled worker is running in the current Windows session, the launcher skips the splash and activates the app. Standalone CLI and sandbox service processes are ignored. **Esc** skips the splash. **Win + T** focuses the taskbar.
 
 Run the standalone unsigned executable in [dist](dist) or build it with `build.ps1`. Use `--preview` to view the animation without opening the client. Readiness checks use Windows UI Automation and briefly analyze client-window pixels in memory. The launcher does not save or transmit window captures. If detection stalls on a login screen or an unsupported layout, press Esc.
 

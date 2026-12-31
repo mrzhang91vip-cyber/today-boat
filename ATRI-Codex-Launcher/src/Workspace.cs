@@ -16,6 +16,30 @@ internal static class Workspace {
     [DllImport("user32.dll")] static extern bool GetClientRect(IntPtr h,out Rect box);
     [StructLayout(LayoutKind.Sequential)] struct Rect {public int x,y,w,h;}
 
+    internal static bool IsClientPath(string path,bool includeWorker){
+        return !string.IsNullOrEmpty(path) &&
+            path.IndexOf(@"\OpenAI.Codex_",StringComparison.OrdinalIgnoreCase)>=0 &&
+            (path.EndsWith(@"\app\ChatGPT.exe",StringComparison.OrdinalIgnoreCase) ||
+             path.EndsWith(@"\app\Codex.exe",StringComparison.OrdinalIgnoreCase) ||
+             (includeWorker && path.EndsWith(@"\app\resources\codex.exe",StringComparison.OrdinalIgnoreCase)));
+    }
+    // A tray-only client or an active app worker may have no top-level window.
+    internal static bool IsRunning(){
+        int session;
+        using(var self=Process.GetCurrentProcess())session=self.SessionId;
+        foreach(string name in new[]{"ChatGPT","Codex"}){
+            var processes=Process.GetProcessesByName(name);
+            try{
+                foreach(var p in processes){
+                    try{
+                        if(p.SessionId==session && IsClientPath(p.MainModule.FileName,true) && !p.HasExited)
+                            return true;
+                    }catch(System.ComponentModel.Win32Exception){}catch(InvalidOperationException){}
+                }
+            }finally{foreach(var p in processes)p.Dispose();}
+        }
+        return false;
+    }
     internal static bool IsClient(IntPtr h){
         int id;
         if(h==IntPtr.Zero||GetWindowThreadProcessId(h,out id)==0)return false;
@@ -23,10 +47,7 @@ internal static class Workspace {
             using(var proc=Process.GetProcessById(id)){
                 string name=proc.ProcessName;
                 if(!name.Equals("ChatGPT",StringComparison.OrdinalIgnoreCase)&&!name.Equals("Codex",StringComparison.OrdinalIgnoreCase))return false;
-                var path=proc.MainModule.FileName;
-                return path.IndexOf(@"\OpenAI.Codex_",StringComparison.OrdinalIgnoreCase)>=0 &&
-                      (path.EndsWith(@"\app\ChatGPT.exe",StringComparison.OrdinalIgnoreCase) ||
-                       path.EndsWith(@"\app\Codex.exe",StringComparison.OrdinalIgnoreCase));
+                return IsClientPath(proc.MainModule.FileName,false);
             }
         }catch(ArgumentException){return false;}catch(InvalidOperationException){return false;}catch(System.ComponentModel.Win32Exception){return false;}
     }
@@ -36,10 +57,7 @@ internal static class Workspace {
             foreach(Process p in Process.GetProcessesByName(name))using(p){
                 try{
                     if(p.MainWindowHandle==IntPtr.Zero)continue;
-                    string path=p.MainModule.FileName;
-                    if(path.IndexOf(@"\OpenAI.Codex_",StringComparison.OrdinalIgnoreCase)>=0 &&
-                        (path.EndsWith(@"\app\ChatGPT.exe",StringComparison.OrdinalIgnoreCase)||
-                         path.EndsWith(@"\app\Codex.exe",StringComparison.OrdinalIgnoreCase)))ids.Add(p.Id);
+                    if(IsClientPath(p.MainModule.FileName,false))ids.Add(p.Id);
                 }catch(System.ComponentModel.Win32Exception){}catch(InvalidOperationException){}
             }
         if(ids.Count==0)return IntPtr.Zero;
